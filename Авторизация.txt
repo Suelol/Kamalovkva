@@ -1,0 +1,122 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
+        x:Class="kvalicc.LoginWindow"
+        Title="Авторизация"
+        Width="400"
+        Height="300"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False">
+    <Grid RowDefinitions="*,Auto,*,Auto,*,Auto,*" ColumnDefinitions="*,200,*" Margin="20">
+        <TextBlock Grid.Row="1" Grid.Column="1" 
+                   Text="Вход в систему" 
+                   FontSize="20" 
+                   FontWeight="Bold"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,20"/>
+        
+        <TextBlock Grid.Row="3" Grid.Column="1" 
+                   Text="Имя пользователя:" 
+                   Margin="0,0,0,5"/>
+        <TextBox x:Name="UsernameTextBox" 
+                 Grid.Row="3" Grid.Column="1" 
+                 Margin="0,20,0,0"
+                 Watermark="Введите имя пользователя"/>
+        
+        <TextBlock Grid.Row="5" Grid.Column="1" 
+                   Text="Пароль:" 
+                   Margin="0,0,0,5"/>
+        <TextBox x:Name="PasswordTextBox" 
+                 Grid.Row="5" Grid.Column="1" 
+                 Margin="0,20,0,0"
+                 PasswordChar="*"
+                 Watermark="Введите пароль"/>
+        
+        <Button x:Name="LoginButton" 
+                Grid.Row="6" Grid.Column="1" 
+                Content="Войти" 
+                Margin="0,20,0,0"
+                HorizontalAlignment="Stretch"
+                Height="35"
+                Click="LoginButton_Click"/>
+        
+        <TextBlock x:Name="ErrorTextBlock" 
+                   Grid.Row="6" Grid.Column="1" 
+                   Foreground="Red"
+                   Margin="0,60,0,0"
+                   TextWrapping="Wrap"
+                   HorizontalAlignment="Center"
+                   IsVisible="False"/>
+    </Grid>
+</Window>
+
+
+-------------------------------------------------------------------------
+
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using kvalicc.Data;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Linq;
+
+namespace kvalicc
+{
+    public partial class LoginWindow : Window
+    {
+        public LoginWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void LoginButton_Click(object? sender, RoutedEventArgs e)
+        {
+            var username = UsernameTextBox.Text?.Trim();
+            var password = PasswordTextBox.Text?.Trim();
+
+            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+            {
+                ShowError("Пожалуйста, введите имя пользователя и пароль");
+                return;
+            }
+
+            try
+            {
+                using var db = new AppDbContext();
+                var user = db.Users
+                    .FirstOrDefault(u => u.Username == username && 
+                                        u.Password == password && 
+                                        u.IsActive == true);
+
+                if (user != null)
+                {
+                    // Обновляем время последнего входа
+                    user.LastLogin = DateTime.Now;
+                    db.SaveChanges();
+
+                    // Открываем главное окно
+                    var mainWindow = new MainWindow(user);
+                    mainWindow.Show();
+                    this.Close();
+                }
+                else
+                {
+                    ShowError("Неверное имя пользователя или пароль");
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError($"Ошибка подключения к базе данных: {ex.Message}");
+            }
+        }
+
+        private void ShowError(string message)
+        {
+            ErrorTextBlock.Text = message;
+            ErrorTextBlock.IsVisible = true;
+        }
+    }
+}
+

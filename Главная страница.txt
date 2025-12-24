@@ -1,0 +1,435 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+        x:Class="kvalicc.MainWindow"
+        Title="Управление продуктами"
+        Width="1200"
+        Height="700"
+        WindowStartupLocation="CenterScreen">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" ColumnDefinitions="*" Margin="10">
+        <!-- Панель управления: поиск, фильтр, сортировка -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="0,10,0,10">
+            <TextBlock Text="Поиск:" 
+                       VerticalAlignment="Center" 
+                       Margin="0,0,10,0"/>
+            <TextBox x:Name="SearchTextBox" 
+                     Grid.Column="1"
+                     Watermark="Введите название продукта..."
+                     TextChanged="SearchTextBox_TextChanged"/>
+            
+            <TextBlock Grid.Column="2" 
+                       Text="Категория:" 
+                       VerticalAlignment="Center" 
+                       Margin="20,0,10,0"/>
+            <ComboBox x:Name="CategoryFilterComboBox" 
+                      Grid.Column="3"
+                      MinWidth="150"
+                      SelectionChanged="CategoryFilterComboBox_SelectionChanged"/>
+            
+            <TextBlock Grid.Column="4" 
+                       Text="Сортировка:" 
+                       VerticalAlignment="Center" 
+                       Margin="20,0,10,0"/>
+            <ComboBox x:Name="SortComboBox" 
+                      Grid.Column="5"
+                      MinWidth="150"
+                      SelectionChanged="SortComboBox_SelectionChanged">
+                <ComboBoxItem Content="Без сортировки" Tag="None"/>
+                <ComboBoxItem Content="Название (А-Я)" Tag="NameAsc"/>
+                <ComboBoxItem Content="Название (Я-А)" Tag="NameDesc"/>
+                <ComboBoxItem Content="Цена (по возрастанию)" Tag="PriceAsc"/>
+                <ComboBoxItem Content="Цена (по убыванию)" Tag="PriceDesc"/>
+                <ComboBoxItem Content="Количество (по возрастанию)" Tag="QuantityAsc"/>
+                <ComboBoxItem Content="Количество (по убыванию)" Tag="QuantityDesc"/>
+            </ComboBox>
+        </Grid>
+
+        <!-- Кнопки управления -->
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,10">
+            <Button x:Name="AddButton" 
+                    Content="Добавить" 
+                    Width="120" 
+                    Height="35"
+                    Margin="0,0,10,0"
+                    Click="AddButton_Click"/>
+            <Button x:Name="EditButton" 
+                    Grid.Column="1"
+                    Content="Редактировать" 
+                    Width="120" 
+                    Height="35"
+                    Margin="0,0,10,0"
+                    Click="EditButton_Click"/>
+            <Button x:Name="DeleteButton" 
+                    Grid.Column="2"
+                    Content="Удалить" 
+                    Width="120" 
+                    Height="35"
+                    Click="DeleteButton_Click"/>
+            <TextBlock x:Name="StatusTextBlock" 
+                       Grid.Column="3"
+                       VerticalAlignment="Center"
+                       Margin="20,0,0,0"
+                       Foreground="Green"/>
+        </Grid>
+
+        <!-- Таблица продуктов -->
+        <Border Grid.Row="3" 
+                BorderBrush="Gray" 
+                BorderThickness="1"
+                Background="White">
+            <Grid RowDefinitions="Auto,*">
+                <!-- Заголовок таблицы -->
+                <Grid Grid.Row="0" 
+                      ColumnDefinitions="60,2*,2*,120,100,200"
+                      Background="LightGray">
+                    <TextBlock Grid.Column="0" Text="ID" Padding="5" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="1" Text="Название" Padding="5" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="2" Text="Описание" Padding="5" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="3" Text="Цена" Padding="5" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="4" Text="Количество" Padding="5" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="5" Text="Категория" Padding="5" FontWeight="Bold"/>
+                </Grid>
+                
+                <!-- Список продуктов -->
+                <ListBox x:Name="ProductsListBox"
+                         x:CompileBindings="False"
+                         Grid.Row="1"
+                         ItemsSource="{Binding DisplayedProducts}"
+                         SelectionMode="Single"
+                         SelectionChanged="ProductsListBox_SelectionChanged"
+                         Background="Gray">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>  
+                            <Grid ColumnDefinitions="60,2*,2*,120,100,200*">
+                                <TextBlock Grid.Column="0" 
+                                           Text="{Binding Id}" 
+                                           Padding="5"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" 
+                                           Text="{Binding Name}" 
+                                           Padding="5"
+                                           VerticalAlignment="Center"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Grid.Column="2" 
+                                           Text="{Binding Description, TargetNullValue='-'}" 
+                                           Padding="5"
+                                           VerticalAlignment="Center"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Grid.Column="3" 
+                                           Text="{Binding Price, StringFormat='{}{0:F2} руб.'}" 
+                                           Padding="5"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" 
+                                           Text="{Binding Quantity, TargetNullValue='0'}" 
+                                           Padding="5"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" 
+                                           Text="{Binding Category.Name, TargetNullValue='(Не указана)'}" 
+                                           Padding="5"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
+
+-------------------------------------------------------------------------------------------
+
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using kvalicc.Data;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace kvalicc
+{
+    public partial class MainWindow : Window
+    {
+        private User? _currentUser;
+        private List<Product> _allProducts = new();
+        private List<Category> _categories = new();
+        public ObservableCollection<Product> DisplayedProducts { get; } = new();
+        private string _currentSearchText = "";
+        private int? _selectedCategoryId = null;
+        private string _currentSort = "None";
+
+        public MainWindow()
+        {
+            InitializeComponent();
+            this.Loaded += MainWindow_Loaded;
+        }
+
+        public MainWindow(User user) : this()
+        {
+            _currentUser = user;
+            UserInfoTextBlock.Text = $"Пользователь: {user.FullName} ({user.Role})";
+        }
+
+        private void MainWindow_Loaded(object? sender, RoutedEventArgs e)
+        {
+            // Устанавливаем DataContext для биндинга
+            this.DataContext = this;
+            LoadData();
+        }
+
+        private void LoadData()
+        {
+            try
+            {
+                using var db = new AppDbContext();
+                
+                // Загружаем все продукты с категориями
+                _allProducts = db.Products
+                    .Include(p => p.Category)
+                    .ToList();
+
+                // Загружаем категории для фильтра
+                _categories = db.Categories.ToList();
+                
+                // Заполняем ComboBox категорий
+                Dispatcher.UIThread.Post(() =>
+                {
+                    CategoryFilterComboBox.Items.Clear();
+                    CategoryFilterComboBox.Items.Add(new ComboBoxItem { Content = "Все категории", Tag = null });
+                    
+                    foreach (var category in _categories)
+                    {
+                        CategoryFilterComboBox.Items.Add(new ComboBoxItem 
+                        { 
+                            Content = category.Name, 
+                            Tag = category.Id 
+                        });
+                    }
+                    
+                    if (CategoryFilterComboBox.Items.Count > 0)
+                        CategoryFilterComboBox.SelectedIndex = 0;
+                    if (SortComboBox.Items.Count > 0)
+                        SortComboBox.SelectedIndex = 0;
+                });
+
+                // Показываем информацию о загруженных данных
+                ShowStatus($"Загружено продуктов: {_allProducts.Count}");
+                
+                // Сбрасываем фильтры перед применением
+                _currentSearchText = "";
+                _selectedCategoryId = null;
+                _currentSort = "None";
+                
+                // Очищаем поле поиска
+                Dispatcher.UIThread.Post(() =>
+                {
+                    SearchTextBox.Text = "";
+                });
+                
+                ApplyFiltersAndSort();
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Ошибка загрузки данных: {ex.Message}", isError: true);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    DisplayedProducts.Clear();
+                });
+            }
+        }
+
+        private void ApplyFiltersAndSort()
+        {
+            try
+            {
+                if (_allProducts == null || _allProducts.Count == 0)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        DisplayedProducts.Clear();
+                    });
+                    ShowStatus("Нет данных для отображения");
+                    return;
+                }
+
+                var filtered = _allProducts.AsEnumerable();
+
+                // Применяем поиск
+                if (!string.IsNullOrWhiteSpace(_currentSearchText))
+                {
+                    var searchLower = _currentSearchText.ToLower();
+                    filtered = filtered.Where(p => 
+                        (p.Name != null && p.Name.ToLower().Contains(searchLower)) ||
+                        (p.Description != null && p.Description.ToLower().Contains(searchLower)));
+                }
+
+                // Применяем фильтр по категории
+                if (_selectedCategoryId.HasValue)
+                {
+                    filtered = filtered.Where(p => p.CategoryId == _selectedCategoryId.Value);
+                }
+
+                // Применяем сортировку (самописная - НЕ встроенная в DataGrid)
+                filtered = ApplySort(filtered);
+
+                // Обновляем ObservableCollection
+                var filteredList = filtered.ToList();
+                
+                Dispatcher.UIThread.Post(() =>
+                {
+                    DisplayedProducts.Clear();
+                    foreach (var product in filteredList)
+                    {
+                        DisplayedProducts.Add(product);
+                    }
+                });
+                
+                ShowStatus($"Найдено записей: {filteredList.Count}");
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Ошибка фильтрации: {ex.Message}", isError: true);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    DisplayedProducts.Clear();
+                });
+            }
+        }
+
+        // Самописная сортировка в логике (НЕ встроенная в ListBox/DataGrid)
+        private IEnumerable<Product> ApplySort(IEnumerable<Product> products)
+        {
+            // Сортировка реализована через LINQ в C# коде, а не через встроенные механизмы UI
+            switch (_currentSort)
+            {
+                case "NameAsc":
+                    return products.OrderBy(p => p.Name ?? "");
+                case "NameDesc":
+                    return products.OrderByDescending(p => p.Name ?? "");
+                case "PriceAsc":
+                    return products.OrderBy(p => p.Price);
+                case "PriceDesc":
+                    return products.OrderByDescending(p => p.Price);
+                case "QuantityAsc":
+                    return products.OrderBy(p => p.Quantity ?? 0);
+                case "QuantityDesc":
+                    return products.OrderByDescending(p => p.Quantity ?? 0);
+                default:
+                    return products; // Без сортировки
+            }
+        }
+
+        private void SearchTextBox_TextChanged(object? sender, TextChangedEventArgs e)
+        {
+            _currentSearchText = SearchTextBox.Text ?? "";
+            ApplyFiltersAndSort();
+        }
+
+        private void CategoryFilterComboBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (CategoryFilterComboBox.SelectedItem is ComboBoxItem item)
+            {
+                _selectedCategoryId = item.Tag as int?;
+                ApplyFiltersAndSort();
+            }
+        }
+
+        private void SortComboBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (SortComboBox.SelectedItem is ComboBoxItem item)
+            {
+                _currentSort = item.Tag?.ToString() ?? "None";
+                ApplyFiltersAndSort();
+            }
+        }
+
+        private async void AddButton_Click(object? sender, RoutedEventArgs e)
+        {
+            var dialog = new ProductEditWindow();
+            var result = await dialog.ShowDialog<bool>(this);
+            if (result)
+            {
+                LoadData();
+                ShowStatus("Продукт успешно добавлен");
+            }
+        }
+
+        private async void EditButton_Click(object? sender, RoutedEventArgs e)
+        {
+            if (ProductsListBox.SelectedItem is Product selectedProduct)
+            {
+                var dialog = new ProductEditWindow(selectedProduct);
+                var result = await dialog.ShowDialog<bool>(this);
+                if (result)
+                {
+                    LoadData();
+                    ShowStatus("Продукт успешно обновлен");
+                }
+            }
+            else
+            {
+                ShowStatus("Выберите продукт для редактирования", isError: true);
+            }
+        }
+
+        private async void DeleteButton_Click(object? sender, RoutedEventArgs e)
+        {
+            if (ProductsListBox.SelectedItem is Product selectedProduct)
+            {
+                var dialog = new ConfirmDialog($"Вы уверены, что хотите удалить продукт '{selectedProduct.Name}'?");
+                var result = await dialog.ShowDialog<bool>(this);
+
+                if (result)
+                {
+                    try
+                    {
+                        using var db = new AppDbContext();
+                        var productToDelete = db.Products.Find(selectedProduct.Id);
+                        if (productToDelete != null)
+                        {
+                            db.Products.Remove(productToDelete);
+                            db.SaveChanges();
+                            LoadData();
+                            ShowStatus("Продукт успешно удален");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowStatus($"Ошибка удаления: {ex.Message}", isError: true);
+                    }
+                }
+            }
+            else
+            {
+                ShowStatus("Выберите продукт для удаления", isError: true);
+            }
+        }
+
+        private void LogoutButton_Click(object? sender, RoutedEventArgs e)
+        {
+            var loginWindow = new LoginWindow();
+            loginWindow.Show();
+            this.Close();
+        }
+
+        private void ProductsListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            // Обработчик изменения выбора
+        }
+
+        private void ShowStatus(string message, bool isError = false)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                StatusTextBlock.Text = message;
+                StatusTextBlock.Foreground = isError ? 
+                    new Avalonia.Media.SolidColorBrush(Avalonia.Media.Colors.Red) : 
+                    new Avalonia.Media.SolidColorBrush(Avalonia.Media.Colors.Green);
+            });
+        }
+    }
+}
